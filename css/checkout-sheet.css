@@ -238,11 +238,13 @@
         .sheet-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15,23,42,0.45);
+            background: rgba(30,41,59,0.2);
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
             z-index: 1500;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.3s ease;
+            transition: opacity 0.35s var(--ease-smooth, ease);
         }
 
         .sheet-overlay.active {
@@ -667,34 +669,37 @@
         }
 
         .addon-check {
+            position: relative;
             width: 26px;
             height: 26px;
             border-radius: 50%;
             border: 1px solid #c3ccdb;
-            background: #e4e8ef;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background: #f1f4f9;
             flex-shrink: 0;
-            transition: background 0.15s, border-color 0.15s;
+            transition: background 0.3s var(--ease-smooth), border-color 0.3s var(--ease-smooth), transform 0.35s var(--ease-bounce);
         }
 
         .addon-check svg {
+            position: absolute;
+            left: 50%;
+            top: 50%;
             width: 14px;
             height: 14px;
-            fill: #fff;
-            opacity: 0;
-            transition: opacity 0.15s;
+            margin: -7px 0 0 -7px;
+            transition: opacity 0.2s var(--ease-smooth), transform 0.35s var(--ease-bounce);
         }
+
+        .addon-check .ic-plus { fill: #5b6578; opacity: 1; transform: rotate(0) scale(1); }
+        .addon-check .ic-check { fill: #fff; opacity: 0; transform: scale(0.4); }
 
         .addon-card.selected .addon-check {
             background: var(--green);
             border-color: var(--green);
+            transform: scale(1.08);
         }
 
-        .addon-card.selected .addon-check svg {
-            opacity: 1;
-        }
+        .addon-card.selected .addon-check .ic-plus { opacity: 0; transform: rotate(90deg) scale(0.4); }
+        .addon-card.selected .addon-check .ic-check { opacity: 1; transform: scale(1); }
 
         .addon-total-box {
             display: flex;
