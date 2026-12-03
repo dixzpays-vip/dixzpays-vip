@@ -2,15 +2,21 @@
 // Dipanggil dari widget chat di web utama: POST /api/chat  { message: "..." }
 // Balasan: { reply: "...", wa: true|false }
 //
-// Env Vercel: KUNCIAI_API_KEY (wajib), KUNCIAI_MODEL (opsional).
 // Kunci tidak pernah dikirim ke browser.
 
 const PROJECT_ID = 'dixzstore-bbb02';
 const FS_KEY = 'AIzaSyAYoOQXd-C8Nf11H1u1WJhjxBwchV7Uhwc'; // kunci web Firebase (publik by design)
 const FS_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const AI_URL = 'https://kunciai.id/v1/chat/completions';
-// Daftar model dicoba berurutan; kalau satu gagal lanjut ke berikutnya. Bisa diganti lewat env KUNCIAI_MODEL (pisahkan koma).
-const MODELS = String(process.env.KUNCIAI_MODEL || 'kunciai/claude-haiku-5.5,kunciai/deepseek-v4.1-flash')
+// Penyedia AI diatur lewat Environment Variable Vercel (format OpenAI-compatible):
+//   AI_API_KEY   : key penyedia (wajib)
+//   AI_BASE_URL  : default https://enrai.web.id/v1
+//   AI_MODEL     : default Chatgpt (boleh beberapa, pisahkan koma; dicoba berurutan)
+// Variabel lama KUNCIAI_API_KEY / KUNCIAI_MODEL tetap terbaca kalau AI_API_KEY kosong.
+const AI_KEY = process.env.AI_API_KEY || process.env.KUNCIAI_API_KEY || '';
+const LEGACY = !process.env.AI_API_KEY && Boolean(process.env.KUNCIAI_API_KEY);
+const AI_BASE = String(process.env.AI_BASE_URL || (LEGACY ? 'https://kunciai.id/v1' : 'https://enrai.web.id/v1')).replace(/\/+$/, '');
+const AI_URL = AI_BASE + '/chat/completions';
+const MODELS = String(process.env.AI_MODEL || process.env.KUNCIAI_MODEL || (LEGACY ? 'kunciai/claude-haiku-5.5,kunciai/deepseek-v4.1-flash' : 'Chatgpt'))
     .split(',').map((m) => m.trim()).filter(Boolean).slice(0, 3);
 const SITE_NAME = 'Andika Store';
 const MAX_MSG = 200;
@@ -178,8 +184,8 @@ function cleanReply(t) {
 }
 
 async function callAI(messages, ms, model) {
-    const key = process.env.KUNCIAI_API_KEY;
-    if (!key) return { text: null, status: 0, ms: 0, error: 'KUNCIAI_API_KEY belum diisi di Vercel' };
+    const key = AI_KEY;
+    if (!key) return { text: null, status: 0, ms: 0, error: 'AI_API_KEY belum diisi di Vercel' };
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), ms);
     const t0 = Date.now();
@@ -204,12 +210,12 @@ async function callAI(messages, ms, model) {
 }
 
 async function listModels() {
-    const key = process.env.KUNCIAI_API_KEY;
+    const key = AI_KEY;
     if (!key) return null;
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), 8000);
     try {
-        const r = await fetch(AI_URL.replace('/chat/completions', '/models'), { headers: { Authorization: `Bearer ${key}` }, signal: ac.signal });
+        const r = await fetch(AI_BASE + '/models', { headers: { Authorization: `Bearer ${key}` }, signal: ac.signal });
         const j = await r.json().catch(() => null);
         const arr = j && Array.isArray(j.data) ? j.data : [];
         return { status: r.status, ids: arr.map((m) => m && m.id).filter(Boolean).slice(0, 25) };
@@ -239,12 +245,13 @@ function limited(ip) {
     return false;
 }
 // Batas total pemanggilan AI per jam (melindungi saldo kredit dari lonjakan/serangan)
-let gStart = Date.now(), gCount = 0;
+let gStart = Date.now(), gCount = 0, mStart = Date.now(), mCount = 0;
 function globalLimited() {
     const now = Date.now();
     if (now - gStart > 3600000) { gStart = now; gCount = 0; }
-    gCount++;
-    return gCount > 300;
+    if (now - mStart > 60000) { mStart = now; mCount = 0; }
+    gCount++; mCount++;
+    return gCount > 300 || mCount > 15; // batas penyedia: 20/menit per key
 }
 
 module.exports = async (req, res) => {
@@ -260,7 +267,8 @@ module.exports = async (req, res) => {
         return res.status(200).json({
             produkTerbaca: k0 ? k0.products.length : 0,
             errorData: kErr,
-            kunciTerpasang: Boolean(process.env.KUNCIAI_API_KEY),
+            kunciTerpasang: Boolean(AI_KEY),
+            penyedia: AI_BASE,
             model: MODELS,
             ai: { ok: Boolean(t.text), status: t.status, ms: t.ms, error: t.error },
             modelTersedia: await listModels()
