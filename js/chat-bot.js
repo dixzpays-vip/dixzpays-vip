@@ -145,6 +145,18 @@
         fab.classList.remove('chat-open');
     }
 
+    // Sembunyikan tombol chat saat sheet (tambahan, input IG, metode bayar) terbuka
+    const sheets = document.querySelectorAll('.payment-method-sheet');
+    function syncFab() {
+        const open = Array.prototype.some.call(sheets, function (s) { return s.classList.contains('active'); });
+        fab.classList.toggle('hide-for-sheet', open);
+    }
+    if (window.MutationObserver) {
+        const mo = new MutationObserver(syncFab);
+        sheets.forEach(function (s) { mo.observe(s, { attributes: true, attributeFilter: ['class'] }); });
+    }
+    syncFab();
+
     fab.addEventListener('click', openChat);
     closeBtn.addEventListener('click', closeChat);
     sendBtn.addEventListener('click', function () { send(input.value); });

@@ -68,7 +68,7 @@
 
         if (data.type !== 'instagram') {
             paymentQrisImg.src = data.qris;
-            qrisPriceText.textContent = data.pricePayment;
+            qrisPriceText.textContent = data.price || data.pricePayment;
             btnDownloadQris.href = data.qris;
 
             const qrisAdminText = document.getElementById('qrisAdminText');

@@ -133,13 +133,13 @@
 
         if (addonSelected) {
             paymentQrisImg.src = addon.qrisCombo;
-            qrisPriceText.textContent = addon.priceComboPayment;
+            qrisPriceText.textContent = formatRp(addon.priceCombo);
             btnDownloadQris.href = addon.qrisCombo;
             const qrisAdminText = document.getElementById('qrisAdminText');
             if (qrisAdminText) qrisAdminText.textContent = `biaya admin +${addon.adminFeeCombo}`;
         } else {
             paymentQrisImg.src = data.qris;
-            qrisPriceText.textContent = data.pricePayment;
+            qrisPriceText.textContent = data.price || data.pricePayment;
             btnDownloadQris.href = data.qris;
             const qrisAdminText = document.getElementById('qrisAdminText');
             if (qrisAdminText) qrisAdminText.textContent = `biaya admin +${data.adminFee}`;

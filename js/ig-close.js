@@ -46,7 +46,7 @@
         };
 
         paymentQrisImg.src = tier.qris;
-        qrisPriceText.textContent = tier.pricePayment;
+        qrisPriceText.textContent = tier.price || tier.pricePayment;
         btnDownloadQris.href = tier.qris;
 
         igInputView.style.display = 'none';
